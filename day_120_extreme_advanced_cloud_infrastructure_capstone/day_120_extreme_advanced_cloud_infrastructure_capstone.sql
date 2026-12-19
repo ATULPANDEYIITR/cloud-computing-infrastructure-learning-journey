@@ -18,6 +18,13 @@ INSERT INTO day120_capstone_components(component_name,architecture_layer,readine
 ('observability-and-sre','operations',84,80,0.10,TRUE,'PASS','Metrics, logs, traces, and SLO dashboards.'),
 ('disaster-recovery','resilience',76,85,0.10,TRUE,'WARNING','Multi-region recovery exercise evidence is below target.'),
 ('finops-governance','governance',91,80,0.10,TRUE,'PASS','Budgets, tags, allocation, and rightsizing review.');
+CREATE TABLE IF NOT EXISTS day120_capstone_cost(
+ cost_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ monthly_cost NUMERIC(14,2) NOT NULL CHECK(monthly_cost>=0),
+ monthly_budget NUMERIC(14,2) NOT NULL CHECK(monthly_budget>=0),
+ assessed_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+INSERT INTO day120_capstone_cost(monthly_cost,monthly_budget) VALUES(17800,20000);
 CREATE OR REPLACE VIEW day120_capstone_readiness AS
 SELECT ROUND(SUM(readiness_score*weight)/SUM(weight),2) AS weighted_readiness_pct,
  COUNT(*) FILTER(WHERE readiness_score<target_score) AS below_target_count,
@@ -27,7 +34,8 @@ FROM day120_capstone_components;
 SELECT * FROM day120_capstone_readiness;
 SELECT architecture_layer,component_name,readiness_score,target_score,weight,assessment_status,evidence
 FROM day120_capstone_components ORDER BY architecture_layer,component_name;
-SELECT SUM(monthly_cost) AS monthly_cost,20000::NUMERIC AS budget,
-       17800<=20000 AS within_budget;
--- This assessment is a design review aid, not a certification or proof of production readiness.
+SELECT monthly_cost,monthly_budget,monthly_budget-monthly_cost AS budget_headroom,
+       (monthly_cost<=monthly_budget) AS within_budget
+FROM day120_capstone_cost ORDER BY assessed_at DESC LIMIT 1;
+-- This assessment is a design-review aid, not a certification or proof of production readiness.
 COMMIT;
